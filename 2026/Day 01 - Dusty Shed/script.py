@@ -77,7 +77,7 @@ def main(filename):
     # Use a dict, sort in dec order by value
     counter = Counter(lines)
     most_frequent_ids = sorted(counter.items(), key=lambda item: item[1], reverse=True)
-    
+
     top_3_product = (int)(most_frequent_ids[0][0]) * (int)(most_frequent_ids[1][0]) * (int)(most_frequent_ids[2][0])
     print("Product of 3 most frequent items:  ", top_3_product)
 
