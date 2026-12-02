@@ -49,6 +49,18 @@ In this list, the three most common IDs are 76, 57, and 43. Surely, these are th
 
 Analyze your list of IDs. What do you get if you multiply together the three IDs which appear most often?
 
+---
+
+PART TWO
+
+That worked perfectly! The Elves quickly locate all the contraptions, apparatuses, and gizmos they need.
+
+While they're loaded onto the train, you go to help the Elves looking for the remaining three types of things they need: thingamabobs, thingamajigs, and screws. One of the Elves vaguely recalls her grandfather complaining about how he had to walk all the way across the shed every time he needed a thingamajig, thingamabob, or a screw, since there were always so few containers of each.
+
+This time, you'll need to identify the three least common IDs in the list. In the example list above, the three least common IDs are 45, 78, and 55; these multiply together to produce 193050.
+
+Analyze your list of IDs again. What do you get if you multiply together the three IDs which appear least often?
+
 '''
 
 import argparse
@@ -64,10 +76,13 @@ def main(filename):
 
     # Use a dict, sort in dec order by value
     counter = Counter(lines)
-
     most_frequent_ids = sorted(counter.items(), key=lambda item: item[1], reverse=True)
+    
     top_3_product = (int)(most_frequent_ids[0][0]) * (int)(most_frequent_ids[1][0]) * (int)(most_frequent_ids[2][0])
-    print(top_3_product)
+    print("Product of 3 most frequent items:  ", top_3_product)
+
+    bottom_3_product = (int)(most_frequent_ids[-1][0]) * (int)(most_frequent_ids[-2][0]) * (int)(most_frequent_ids[-3][0])
+    print("Product of 3 least frequent items: ", bottom_3_product)
 
 
 if __name__ == "__main__":
