@@ -47,11 +47,36 @@ However, the robot's actual program is much longer. Starting at a red waypoint, 
 
 PART TWO
 
-<Add context here>
+Unfortunately, you've confirmed the Elves' suspicions: this program simply won't take the robot far enough.
+
+The Elves would just give the robot a longer program, but some of the keys on their keyboard are broken, so they can't type the letters they need. The only thing they can do is rearrange the colors in the existing program.
+
+However, they do know a trick for making the robot travel long distances. Whenever the robot is about to move, it should always get the instruction that would cause it to move the furthest. So, if the robot is at an orange waypoint, it would be best if the robot's next instruction were o (for distance 6); if there aren't any o instructions left, the next-best instruction would be r (for distance 5), and so on.
+
+So, your job is to rearrange the colors in the robot's program so that each color causes the robot to move as far as possible. For example, suppose the robot had an initial program of rybryb:
+
+The robot starts at a red waypoint.
+The first instruction in the rearranged program could be r (distance 6), y (distance 2), or b (distance 4), so the first instruction should be r.
+The next instruction could again be r (distance 6), y (distance 2), or b (distance 4), so the next instruction should be r.
+Next, there are no more r instructions left to use; the options are y (distance 2) or b (distance 4). So, the next instruction should be b.
+Now, the options are b (distance 6) or y (distance 4), so the next instruction should again be b.
+Finally, the only instructions left are all y, so the last two instructions will both be y (distance 4, then distance 6).
+So, the program rybryb could be rearranged into rrbbyy, giving a total distance of 32.
+
+Here are a few more examples:
+
+The program vrvbvg could be rearranged into rvvvbg, a total distance of 33.
+The program groovyyoyo could be rearranged for a total distance of 55.
+The program roygbvroygbvroygbv could be rearranged for a total distance of 103.
+Use the Elves' trick to rearrange the instructions in the program. Starting at a red waypoint, what distance would the rearranged program cause the robot to travel?
 
 '''
 
 import argparse
+from collections import Counter
+
+waypoints = ['r', 'o', 'y', 'g', 'b', 'v']
+waypoints_ordered_furthest = ['r', 'v', 'b', 'g', 'y', 'o']
 
 
 def main(filename):
@@ -61,26 +86,50 @@ def main(filename):
     with open(filename) as file:
         puzzle_input = [line.rstrip() for line in file]
 
-    for line in puzzle_input:
+    for instruction_set in puzzle_input:
 
-        # Iterate over that string to get the robot to its next location
-        location = 0
-        waypoints = ['r', 'o', 'y', 'g', 'b', 'v']
+        # Part one:
+        location = travel_through_field(instruction_set)
+        print("With the provided instructions, the robot will travel a total distance of", location)
 
-        for char in line:
-            next_char_index = waypoints.index(char)
-            curr_char_index = location % len(waypoints)
+        # Part two:
+        # Now we rearrange the instructions
+        # Starting from a red waypoint, the next best move is to use another red waypoint, then a violet (5 away), then blue (4 away), etc.
 
-            if curr_char_index == next_char_index:
-                location += 6
-            elif curr_char_index > next_char_index:
-                # eg. curr is 4, next is 3. We want to move by 5 eg. next - curr + 6
-                location += (next_char_index - curr_char_index + 6)
-            else:
-                # eg. curr is 4, next is 5. We want to move by 1 eg. next - curr
-                location += (next_char_index - curr_char_index)
+        # First, count all colors available
+        color_count = Counter(instruction_set)
 
-        print("The robot will travel a total distance of", location)
+        # Then, assume we're stacking all reds next to each other (or next furthest color), do for all colors in order of furthest apart
+        new_instruction_set_array = []
+        for waypoint in waypoints_ordered_furthest:
+            if waypoint in color_count:
+                for i in range(color_count[waypoint]):
+                    new_instruction_set_array.append(waypoint)
+
+        new_instruction_set = ''.join(new_instruction_set_array)
+        location = travel_through_field(new_instruction_set)
+        print("With the modified instructions, the robot will travel a total distance of", location, "\n")
+
+
+def travel_through_field(instruction_set: str) -> int:
+
+    # Iterate over that string to get the robot to its next location
+    location = 0
+
+    for char in instruction_set:
+        next_char_index = waypoints.index(char)
+        curr_char_index = location % 6
+
+        if curr_char_index == next_char_index:
+            location += 6
+        elif curr_char_index > next_char_index:
+            # eg. curr is 4, next is 3. We want to move by 5 eg. next - curr + 6
+            location += (next_char_index - curr_char_index + 6)
+        else:
+            # eg. curr is 4, next is 5. We want to move by 1 eg. next - curr
+            location += (next_char_index - curr_char_index)
+
+    return location
 
 
 if __name__ == "__main__":
