@@ -77,7 +77,65 @@ Analyze your map of all the trees in the area. How many squares does the map con
 
 PART TWO
 
-<Add context here>
+As you're finishing your analysis, one of the Elves points out that the local afforestation protocols don't actually require that the trees be planted in a grid-aligned way. The resulting squares might be rotated!
+
+Your job is once again to count squares, but now, you'll need to include squares at any rotation. For example, these maps each contain one square:
+
+#...#
+.....
+.....
+.....
+#...#
+.#...
+....#
+.....
+#....
+...#.
+..#..
+.....
+#...#
+.....
+..#..
+....#..
+.......
+#......
+.......
+......#
+.......
+..#....
+These maps each contain 6 squares (four small squares, a medium square, and a large square):
+
+#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#
+..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..
+This map contains 5 squares:
+
+#.###
+.##.#
+##.##
+.#.#.
+.##.#
+This map contains 196 squares:
+
+#######
+#######
+#######
+#######
+#######
+#######
+#######
+Analyze your map again. Allowing for rotated squares, how many squares does the map contain?
 
 '''
 
@@ -91,11 +149,14 @@ def main(filename):
     with open(filename) as file:
         puzzle_input = [list(line.rstrip()) for line in file]
 
-    # Not an optimal solution, for a matrix of size m x n it's O(m * n * min(m, n)) ~= O(n^3) ?
+    # Part one: trees are grid-aligned
 
-    # Pin one corner (i,j), try all other corners for >= i+1 and >= j+1. 
+    # With an incredible complexity of O(n^4)!
+
+    # Pin one corner (i,j), try all other corners for >= i+1 and >= j+1.
     # If all corners == '#' then we have a tree square.
     squares = 0
+    squares_rotated = 0
 
     width = len(puzzle_input[0])
     height = len(puzzle_input)
@@ -103,18 +164,30 @@ def main(filename):
     for i in range(width - 1):
         for j in range(height - 1):
 
-            # Easy miss: if (i,j) is not a tree
-            if puzzle_input[i][j] != '#':
-                continue
-
             # k is the added width/height of the square to attempt the square comparison with
             k = 1
             while i + k < width and j + k < height:
-                if puzzle_input[i][j + k] == '#' and puzzle_input[i + k][j] == '#' and puzzle_input[i + k][j + k] == '#':
+                if puzzle_input[i][j] == '#' and puzzle_input[i][j + k] == '#' and puzzle_input[i + k][j] == '#' and puzzle_input[i + k][j + k] == '#':
                     squares += 1
+
+                # Part two: now need to also consider rotations
+                # For square formed by (i,j), (i+k, j), (i, j+k), (i+k, j+k), test all other rotated forms
+                '''
+                .#...       (i,j+l)
+                ....#       (i+l,j+k)
+                .....
+                #....       (i+k-l,j)
+                ...#.       (i+k,j+k-l)
+                '''
+
+                for l in range(1, k):
+                    if puzzle_input[i][j + l] == '#' and puzzle_input[i + l][j + k] == '#' and puzzle_input[i + k - l][j] == '#' and puzzle_input[i + k][j + k - l] == '#':
+                        squares_rotated += 1
+
                 k += 1
 
-    print("The maps contains", squares, "squares")
+    print("The map contains", squares, "squares")
+    print("The map contains", squares + squares_rotated, "squares if you include rotations")
 
 
 if __name__ == "__main__":
