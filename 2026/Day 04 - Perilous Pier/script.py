@@ -45,7 +45,30 @@ Figure out the fewest number of instructions required to reprint each barcode in
 
 PART TWO
 
-<Add context here>
+You give the Elves the barcode printer instructions, but there seems to have been a miscommunication. That document they gave you wasn't a list of barcodes - it was one barcode. They aren't sure how all the random newlines got in there.
+
+Start by removing all of the newlines in your document; this will leave you with the actual, very long barcode that needs reprinting. For example, suppose you were originally given this document:
+
+rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r
+Removing the extra whitespace leaves you with this long barcode:
+
+rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r
+You still need to find the shortest sequence of instructions which causes the printer to eventually produce the barcode. In this example, this requires a minimum of 16 instructions, such as rrovbrgogryybvro.
+
+What is the fewest number of instructions required to reprint the single giant barcode?
 
 '''
 
@@ -58,73 +81,73 @@ def main(filename):
     with open(filename) as file:
         barcodes = [line.rstrip() for line in file]
 
-    unique_prints = set()
+    # Part one
 
-    with open("output.txt", "w") as output:
+    # Each line of text is a barcode, an ordered list of 6 colors: r, o, y, g, b, v.
+    # ? is an unknown (color is unreadable due to rain)
+    # All barcodes need to be reprinted, but printing costs fees. Cost is per instruction. An instruction is a single color. A set of instruction repeats itself until the end of the barcode.
+    # For unreadable characters, use any character you want.
+    # Goal is to optimize costs.
 
-        # Part one
+    total_cost = get_optimized_instruction_cost(barcodes)
+    print("Total cost for the individual barcodes is: ", total_cost)
 
-        # Each line of text is a barcode, an ordered list of 6 colors: r, o, y, g, b, v.
-        # ? is an unknown (color is unreadable due to rain)
-        # All barcodes need to be reprinted, but printing costs fees. Cost is per instruction. An instruction is a single color. A set of instruction repeats itself until the end of the barcode.
-        # For unreadable characters, use any character you want.
-        # Goal is to optimize costs.
+    # Part two
+    long_barcode = ''.join(barcodes)
+    total_cost = get_optimized_instruction_cost([long_barcode])
+    print("Total cost for the concatenated barcode is:", total_cost)
 
-        total_cost = 0
 
-        for barcode in barcodes:
+def get_optimized_instruction_cost(barcodes):
 
-            counter = Counter(barcode)
+    total_cost = 0
 
-            cost = -1
+    for barcode in barcodes:
 
-            # Just need to find the smallest pattern. i is the size of subarray to evaluate.
-            i = 1
-            while cost == -1 and i <= len(barcode):
-                # Divide barcode in subarrays of size i.
-                subarrays_of_size_i = list(chunk_string(barcode, i))
-                unique_substrings = list(set(subarrays_of_size_i))
+        counter = Counter(barcode)
 
-                # If there are barcodes, we can attempt to create a new subarray with all non-unknown chars which satisfies the condition below
-                # For this to be true, there must be max one character per index across all unique substrings, otherwise there is overlap 
-                # and so ? cannot be changed to a character which optimizes instruction costs
-                if '?' in counter:
-                    # Check index 0, 1, ... i for all substrings. If more than one have a non-? characters, we cannot craft a new substring with the ?s
-                    non_unknown_index = {}
-                    can_potentially_substitute = True
-                    for substring in unique_substrings:
-                        if can_potentially_substitute:
-                            for j in range(len(substring)):
-                                char = substring[j]
-                                if char != '?':
-                                    # It's not a big deal if the index is already there for the same char from another string (eg. ["oo?", "o??", "???"])
-                                    # It's only a big deal if the index is present for a different char, then we cannot craft a substring that matches conditions
-                                    if j not in non_unknown_index:
-                                        non_unknown_index[j] = char
-                                    elif j in non_unknown_index and non_unknown_index[j] != char:
-                                        # Condition is not satisfied
-                                        can_potentially_substitute = False
+        cost = -1
 
+        # Just need to find the smallest pattern. i is the size of subarray to evaluate.
+        i = 1
+        while cost == -1 and i <= len(barcode):
+            # Divide barcode in subarrays of size i.
+            subarrays_of_size_i = list(chunk_string(barcode, i))
+            unique_substrings = list(set(subarrays_of_size_i))
+
+            # If there are barcodes, we can attempt to create a new subarray with all non-unknown chars which satisfies the condition below
+            # For this to be true, there must be max one character per index across all unique substrings, otherwise there is overlap
+            # and so ? cannot be changed to a character which optimizes instruction costs
+            if '?' in counter:
+                # Check index 0, 1, ... i for all substrings. If more than one have a non-? characters, we cannot craft a new substring with the ?s
+                non_unknown_index = {}
+                can_potentially_substitute = True
+                for substring in unique_substrings:
                     if can_potentially_substitute:
-                        cost = i
+                        for j in range(len(substring)):
+                            char = substring[j]
+                            if char != '?':
+                                # It's not a big deal if the index is already there for the same char from another string (eg. ["oo?", "o??", "???"])
+                                # It's only a big deal if the index is present for a different char, then we cannot craft a substring that matches conditions
+                                if j not in non_unknown_index:
+                                    non_unknown_index[j] = char
+                                elif j in non_unknown_index and non_unknown_index[j] != char:
+                                    # Condition is not satisfied
+                                    can_potentially_substitute = False
 
-                else:
-                    # No '?' so check is easy: either there is one unique substring, or there are 2 but one is a prefix of the other
-                    if len(unique_substrings) == 1 or (len(unique_substrings) == 2 and same_substrings_if_truncated(unique_substrings[0], unique_substrings[1])):
-                        cost = i
+                if can_potentially_substitute:
+                    cost = i
 
-                i += 1
+            else:
+                # No '?' so check is easy: either there is one unique substring, or there are 2 but one is a prefix of the other
+                if len(unique_substrings) == 1 or (len(unique_substrings) == 2 and same_substrings_if_truncated(unique_substrings[0], unique_substrings[1])):
+                    cost = i
 
-            print_statement = "cost for barcode " + str(barcode) + " with subarrays " + str(subarrays_of_size_i) + " is " + str(cost)
-            unique_prints.add(print_statement)
+            i += 1
 
-            total_cost += cost
+        total_cost += cost
 
-        for uprint in unique_prints:
-            print(uprint, file=output)
-
-        # 7982 is too low, 7992 is too high
-        print("Total cost is", total_cost)
+    return total_cost
 
 
 def same_substrings_if_truncated(str_a, str_b):
