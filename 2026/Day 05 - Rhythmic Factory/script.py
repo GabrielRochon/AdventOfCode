@@ -56,11 +56,25 @@ Considering just the buttons on the Elves' fancy microwave, what is the sum of e
 
 PART TWO
 
-<Add context here>
+Sometimes, when their code is compiling, the Elves have time for more than three button presses. They'd like to know every number they can make using the buttons on the fancy microwave.
+
+Of course, even fancy microwaves have limits, regardless of what the fancy salespeople want you to believe. In this case, the fancy microwave's screen can only display at most four digits. As a safety feature, if a button would cause the value displayed by the screen to exceed four digits, that button instead does nothing.
+
+So, if the displayed value were 4096, pushing [*2] would change the value to 8192. However, pushing [*2] while the screen shows 8192 would have no effect, leaving the displayed value as 8192.
+
+Consider the above example again. Starting from 0, you could obtain many different numbers with any number of button presses. The sum of every distinct number you could obtain is 35332647.
+
+What is the sum of every number reachable in any number of button presses?
 
 '''
 
 import argparse
+
+
+class TreeNode:
+    def __init__(self, val, neighbors):
+        self.val = val
+        self.neighbors = neighbors
 
 
 def main(filename):
@@ -82,28 +96,33 @@ def main(filename):
 
     # What are all the numbers we can reach with at most three button presses?
 
-    # Wildly boring implementation but is this just a O(n^3) code? Triple nested loops and try all buttons?
+    # Use a graph and BFS to evaluate all possible numbers, limit to depth of 3 for part one
 
     reachable_numbers = set()
 
-    for button1 in buttons:
-        for button2 in buttons:
-            for button3 in buttons:
+    root = TreeNode(0, None)
 
-                displayed_value = 0
+    traverse(root, buttons, 0, reachable_numbers)
 
-                displayed_value = perform_operation(displayed_value, button1)
-                reachable_numbers.add(displayed_value)
+    print("The sum of all reachable numbers with 3 button presses is", sum(list(reachable_numbers)))
 
-                displayed_value = perform_operation(displayed_value, button2)
-                reachable_numbers.add(displayed_value)
 
-                displayed_value = perform_operation(displayed_value, button3)
-                reachable_numbers.add(displayed_value)
+def traverse(current_node: TreeNode, buttons: list, depth: int, reachable_numbers: list):
 
-    print("Reachable numbers:", reachable_numbers)
+    # Break condition
+    if depth == 3:
+        return
 
-    print("The sum of all reachable numbers is", sum(list(reachable_numbers)))
+    for button in buttons:
+
+        new_displayed_value = perform_operation(current_node.val, button)
+        new_neighbor = TreeNode(new_displayed_value, None)
+        # if current_node.neighbors is None or new_neighbor not in current_node.neighbors:
+        #   current_node.neighbors.insert(new_neighbor)
+
+        reachable_numbers.add(new_displayed_value)
+
+        traverse(new_neighbor, buttons, depth + 1, reachable_numbers)
 
 
 def perform_operation(displayed_value: int, button: str) -> int:
@@ -112,7 +131,8 @@ def perform_operation(displayed_value: int, button: str) -> int:
 
     if '*' in chars_in_button:
         multiplier = int(button[2:-1])
-        return displayed_value * multiplier
+        # Handle 4 digit max
+        return displayed_value * multiplier if displayed_value * multiplier <= 9999 else displayed_value
 
     elif '/' in chars_in_button:
         divider = int(button[2:-1])
@@ -136,6 +156,8 @@ def perform_operation(displayed_value: int, button: str) -> int:
         return int(str(displayed_value)[:-1])
 
     else:
+        if len(str(displayed_value)) == 4:      # Handle 4 digit max
+            return displayed_value
         number = int(button[1:-1])
         return number if displayed_value == 0 else int(str(displayed_value) + str(number))
 
