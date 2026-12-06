@@ -69,12 +69,12 @@ What is the sum of every number reachable in any number of button presses?
 '''
 
 import argparse
+from collections import deque
 
 
 class TreeNode:
-    def __init__(self, val, neighbors):
+    def __init__(self, val):
         self.val = val
-        self.neighbors = neighbors
 
 
 def main(filename):
@@ -98,31 +98,36 @@ def main(filename):
 
     # Use a graph and BFS to evaluate all possible numbers, limit to depth of 3 for part one
 
-    reachable_numbers = set()
+    root = TreeNode(0)
 
-    root = TreeNode(0, None)
-
-    traverse(root, buttons, 0, reachable_numbers)
-
+    reachable_numbers = traverse(root, buttons, 0, 3)
     print("The sum of all reachable numbers with 3 button presses is", sum(list(reachable_numbers)))
 
+    reachable_numbers = traverse(root, buttons, 0, -1)
+    print("The sum of all reachable numbers with n button presses is", sum(list(reachable_numbers)))
 
-def traverse(current_node: TreeNode, buttons: list, depth: int, reachable_numbers: list):
 
-    # Break condition
-    if depth == 3:
-        return
+def traverse(root: TreeNode, buttons: list, depth: int, max_depth: int) -> list:
 
-    for button in buttons:
+    queue = deque([root])
+    reachable_numbers = set()
 
-        new_displayed_value = perform_operation(current_node.val, button)
-        new_neighbor = TreeNode(new_displayed_value, None)
-        # if current_node.neighbors is None or new_neighbor not in current_node.neighbors:
-        #   current_node.neighbors.insert(new_neighbor)
+    while queue and (depth < max_depth or max_depth == -1):
 
-        reachable_numbers.add(new_displayed_value)
+        for i in range(len(queue)):
 
-        traverse(new_neighbor, buttons, depth + 1, reachable_numbers)
+            current_node = queue.popleft()
+
+            for button in buttons:
+
+                new_displayed_value = perform_operation(current_node.val, button)
+                if new_displayed_value not in reachable_numbers:
+                    queue.append(TreeNode(new_displayed_value))
+                    reachable_numbers.add(new_displayed_value)
+
+        depth += 1
+
+    return reachable_numbers
 
 
 def perform_operation(displayed_value: int, button: str) -> int:
@@ -132,7 +137,7 @@ def perform_operation(displayed_value: int, button: str) -> int:
     if '*' in chars_in_button:
         multiplier = int(button[2:-1])
         # Handle 4 digit max
-        return displayed_value * multiplier if displayed_value * multiplier <= 9999 else displayed_value
+        return displayed_value * multiplier if (displayed_value * multiplier) <= 9999 else displayed_value
 
     elif '/' in chars_in_button:
         divider = int(button[2:-1])
@@ -148,7 +153,7 @@ def perform_operation(displayed_value: int, button: str) -> int:
         return int(''.join(new_displayed_value))
 
     elif button == "[oct]":
-        return int(oct(displayed_value)[2:])     # Ignore "0o" prefix
+        return int(oct(displayed_value)[2:6])     # Ignore "0o" prefix, only keep first 4 digits max
 
     elif button == "[bksp]":
         if len(str(displayed_value)) == 1:
@@ -156,10 +161,9 @@ def perform_operation(displayed_value: int, button: str) -> int:
         return int(str(displayed_value)[:-1])
 
     else:
-        if len(str(displayed_value)) == 4:      # Handle 4 digit max
-            return displayed_value
         number = int(button[1:-1])
-        return number if displayed_value == 0 else int(str(displayed_value) + str(number))
+        is_noop = displayed_value == 0 or len(str(displayed_value)) == 4
+        return number if is_noop else int(str(displayed_value) + str(number))
 
 
 if __name__ == "__main__":
